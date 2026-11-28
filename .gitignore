@@ -1,0 +1,9 @@
+data/
+models/
+node_modules/
+*.pth
+*.dcm
+*.log
+results/heatmaps/
+.venv/
+__pycache__/

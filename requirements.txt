@@ -1,0 +1,24 @@
+# ML
+torch>=2.1
+torchvision>=0.16
+monai>=1.3
+torchxrayvision>=1.2
+grad-cam>=1.5
+numpy>=1.24
+pillow>=10.0
+pandas>=2.0
+
+# DICOM / data
+pydicom>=2.4
+requests>=2.31
+# kaggle>=1.6  # optional: only for download_sample.py --source kaggle
+dvc>=3.0
+
+# API
+fastapi>=0.110
+uvicorn[standard]>=0.27
+python-multipart>=0.0.9
+
+# Tests
+pytest>=8.0
+httpx>=0.27
