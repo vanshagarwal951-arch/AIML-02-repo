@@ -1,0 +1,163 @@
+{
+  "note": "EDUCATION ONLY - NOT FOR CLINICAL USE. Sample size is tiny (~100 NIH ChestX-ray14 images; some classes have very few positives), so AUCs are highly noisy and are NOT a clinical performance estimate. Pretrained weights were trained on data that includes NIH ChestX-ray14, so this sample may overlap the training set.",
+  "timestamp": "2026-11-29T18:20:11.146062+00:00",
+  "device": "cpu",
+  "model_version": "torchxrayvision-1.5.7-densenet121-res224-all",
+  "preprocessing": "xrv.datasets.normalize(img,255) -> MONAI CenterSpatialCrop(min side) -> MONAI Resize(224, area)",
+  "score_definition": "sigmoid + torchxrayvision op_norm calibration (monotonic per class; AUC unaffected)",
+  "n_images_evaluated": 100,
+  "label_mapping": {
+    "Atelectasis": "Atelectasis",
+    "Cardiomegaly": "Cardiomegaly",
+    "Consolidation": "Consolidation",
+    "Edema": "Edema",
+    "Effusion": "Effusion",
+    "Emphysema": "Emphysema",
+    "Fibrosis": "Fibrosis",
+    "Hernia": "Hernia",
+    "Infiltration": "Infiltration",
+    "Mass": "Mass",
+    "Nodule": "Nodule",
+    "Pleural_Thickening": "Pleural_Thickening",
+    "Pneumonia": "Pneumonia",
+    "Pneumothorax": "Pneumothorax"
+  },
+  "unmapped_nih_labels": [],
+  "ignored_nih_labels": [
+    "No Finding"
+  ],
+  "per_class": {
+    "Atelectasis": {
+      "auc": 0.7745358090185677,
+      "positives": 13,
+      "negatives": 87,
+      "nih_label": "Atelectasis"
+    },
+    "Consolidation": {
+      "auc": 0.8421985815602837,
+      "positives": 6,
+      "negatives": 94,
+      "nih_label": "Consolidation"
+    },
+    "Infiltration": {
+      "auc": 0.6524390243902439,
+      "positives": 18,
+      "negatives": 82,
+      "nih_label": "Infiltration"
+    },
+    "Pneumothorax": {
+      "auc": 0.6907216494845361,
+      "positives": 3,
+      "negatives": 97,
+      "nih_label": "Pneumothorax"
+    },
+    "Edema": {
+      "auc": 0.7704081632653061,
+      "positives": 2,
+      "negatives": 98,
+      "nih_label": "Edema"
+    },
+    "Emphysema": {
+      "auc": 0.8126315789473685,
+      "positives": 5,
+      "negatives": 95,
+      "nih_label": "Emphysema"
+    },
+    "Fibrosis": {
+      "auc": 0.5070921985815602,
+      "positives": 6,
+      "negatives": 94,
+      "nih_label": "Fibrosis"
+    },
+    "Effusion": {
+      "auc": 0.79,
+      "positives": 10,
+      "negatives": 90,
+      "nih_label": "Effusion"
+    },
+    "Pneumonia": {
+      "auc": 0.8367346938775511,
+      "positives": 2,
+      "negatives": 98,
+      "nih_label": "Pneumonia"
+    },
+    "Pleural_Thickening": {
+      "auc": 0.8475177304964538,
+      "positives": 6,
+      "negatives": 94,
+      "nih_label": "Pleural_Thickening"
+    },
+    "Cardiomegaly": {
+      "auc": 0.9642857142857143,
+      "positives": 2,
+      "negatives": 98,
+      "nih_label": "Cardiomegaly"
+    },
+    "Nodule": {
+      "auc": 0.5104166666666667,
+      "positives": 4,
+      "negatives": 96,
+      "nih_label": "Nodule"
+    },
+    "Mass": {
+      "auc": 0.9642857142857143,
+      "positives": 2,
+      "negatives": 98,
+      "nih_label": "Mass"
+    }
+  },
+  "macro_mean_auc": 0.7664051942199972,
+  "n_classes_evaluated": 13,
+  "skipped_classes": {
+    "Hernia": "only one class present in sample (pos=0, neg=100)",
+    "Lung Lesion": "no corresponding NIH ChestX-ray14 label",
+    "Fracture": "no corresponding NIH ChestX-ray14 label",
+    "Lung Opacity": "no corresponding NIH ChestX-ray14 label",
+    "Enlarged Cardiomediastinum": "no corresponding NIH ChestX-ray14 label"
+  },
+  "sanity_check": {
+    "method": "Model randomization test (Adebayo et al. 2018): Grad-CAM (target layer: ReLU after features.norm5) for the pretrained model's top predicted class, pretrained vs. fully re-initialized weights (same architecture, seed); correlation of flattened 224x224 CAMs per image. Low correlation = explanations depend on learned weights (desired).",
+    "seed": 0,
+    "n_images": 16,
+    "n_constant_cam_excluded": 4,
+    "spearman": {
+      "mean": 0.03974275535966768,
+      "median": 0.0009742432339539427,
+      "std": 0.24625527579100867,
+      "min": -0.21519808496841372,
+      "max": 0.5158913829678449,
+      "n_valid": 12
+    },
+    "pearson": {
+      "mean": -0.019624008952329557,
+      "median": -0.03687328286468983,
+      "std": 0.1596748510547422,
+      "min": -0.23723340034484863,
+      "max": 0.27720099687576294,
+      "n_valid": 12
+    }
+  },
+  "example_overlays": [
+    {
+      "image": "00000574_000.png",
+      "class": "Mass"
+    },
+    {
+      "image": "00001317_005.png",
+      "class": "Lung Opacity"
+    },
+    {
+      "image": "00000583_066.png",
+      "class": "Effusion"
+    },
+    {
+      "image": "00000059_001.png",
+      "class": "Fibrosis"
+    },
+    {
+      "image": "00000459_053.png",
+      "class": "Infiltration"
+    }
+  ],
+  "runtime_seconds": 44.9
+}
