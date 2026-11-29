@@ -32,3 +32,30 @@ Data: public, de-identified NIH ChestX-ray14, via the Hugging Face mirror [`alkz
 ```
 
 Outputs: `results/metrics.json` (per-class ROC AUC with pos/neg counts, macro AUC, skipped classes, Grad-CAM model-randomization sanity check per Adebayo et al. 2018) and example overlays in `results/heatmaps/` (gitignored). With ~100 images the AUCs are very noisy and are **not** a clinical performance estimate; the pretrained weights were trained on data that includes NIH ChestX-ray14, so the sample may overlap the training set.
+
+## Phase 3: Orthanc + poller + FastAPI/SQLite + insert-only audit log
+
+> **Status:** code and mocked/real-model tests pass locally; **end-to-end Docker verification is pending** (Docker Desktop not yet installed).
+
+`docker-compose.yml` runs `orthanc` (`orthancteam/orthanc`, REST/UI :8042, DICOM :4242, basic auth from `.env`, `StableAge` 5 s) and `api` (`service/Dockerfile`, CPU torch, :8000). The API's background poller reads Orthanc `GET /changes` for `StableStudy` events (plus a startup diff of `GET /studies`), runs DenseNet121 + Grad-CAM, writes PNGs to `results/images/` and `results/heatmaps/`, and stores predictions in SQLite (`results/db/app.db`, gitignored). Logs contain Orthanc IDs and counts only.
+
+```powershell
+Copy-Item .env.example .env        # then edit secrets / demo users
+docker compose up -d --build
+.\.venv\Scripts\python.exe scripts/upload_to_orthanc.py
+```
+
+Without Docker for the API: run Orthanc however you like, then `.\.venv\Scripts\python.exe -m uvicorn service.api:app --env-file .env --port 8000`.
+
+Endpoints (all except health/login need `Authorization: Bearer <token>`):
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/health` | no auth |
+| POST | `/api/login` | JSON `{"username","password"}` checked against `DEMO_USERS` -> `access_token` |
+| GET | `/api/studies` | top finding, score, review status (derived from latest audit entry) |
+| GET | `/api/studies/{id}` | findings, scores, `model_version`, `image_url`, `heatmap_url`, review history |
+| GET | `/api/studies/{id}/image`, `/heatmap` | PNG; also accept `?token=<token>` because `<img>` can't send headers |
+| POST | `/api/studies/{id}/approve`, `/reject` | optional JSON `{"comment": "..."}` -> audit log row |
+
+Demo login: users from `DEMO_USERS` in `.env` (e.g. `radiologist1` / the password you set). Tokens are HMAC-SHA256 signed with `SECRET_KEY` and expire after 8 h. `study_id` is the Orthanc study ID. The `audit_log` table (`user, action, study_id, model_version, timestamp, comment`) is insert-only: no UPDATE/DELETE in the code (enforced by a test) and SQLite triggers abort any UPDATE or DELETE.

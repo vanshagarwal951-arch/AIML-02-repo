@@ -7,3 +7,6 @@ node_modules/
 results/heatmaps/
 .venv/
 __pycache__/
+results/db/
+results/images/
+.env

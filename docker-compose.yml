@@ -1,0 +1,40 @@
+# EDUCATION ONLY - NOT FOR CLINICAL USE.
+# Needs .env (copy .env.example). Orthanc config via the orthancteam image's
+# ORTHANC__<KEY> env-var convention (e.g. ORTHANC__STABLE_AGE -> "StableAge").
+services:
+  orthanc:
+    image: orthancteam/orthanc:latest
+    restart: unless-stopped
+    environment:
+      ORTHANC__NAME: chestxray-demo
+      ORTHANC__REMOTE_ACCESS_ALLOWED: "true"
+      ORTHANC__AUTHENTICATION_ENABLED: "true"
+      ORTHANC__REGISTERED_USERS: '{"${ORTHANC_USER}": "${ORTHANC_PASSWORD}"}'
+      ORTHANC__STABLE_AGE: "5"
+    ports:
+      - "8042:8042"
+      - "4242:4242"
+    volumes:
+      - orthanc-db:/var/lib/orthanc/db
+
+  api:
+    build:
+      context: .
+      dockerfile: service/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      ORTHANC_URL: http://orthanc:8042
+      DB_PATH: /app/results/db/app.db
+      RESULTS_DIR: /app/results
+      XRV_WEIGHTS_DIR: /app/models/xrv
+    ports:
+      - "8000:8000"
+    depends_on:
+      - orthanc
+    volumes:
+      - ./models:/app/models
+      - ./results:/app/results
+
+volumes:
+  orthanc-db:

@@ -1,0 +1,15 @@
+.git
+.dvc
+.venv
+data
+models
+results
+frontend
+node_modules
+tests
+scripts
+**/__pycache__
+*.pth
+*.dcm
+*.log
+.env
