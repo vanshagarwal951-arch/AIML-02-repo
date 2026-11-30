@@ -1,6 +1,7 @@
 data/
 models/
 node_modules/
+frontend/dist/
 *.pth
 *.dcm
 *.log
