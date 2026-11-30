@@ -11,3 +11,5 @@ __pycache__/
 results/db/
 results/images/
 .env
+.cursor/
+.cursorignore
