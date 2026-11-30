@@ -47,6 +47,21 @@ npm run dev        # http://localhost:5173 ; set VITE_API_URL if the API is not 
 
 Viewer: study list with top finding and review status; image with a Grad-CAM overlay toggle and opacity slider (plain `<img>` stacking); top-3 scores; Approve/Reject with optional comment; per-study audit history. The EDUCATION ONLY banner is always shown.
 
+## Test results
+
+`.\.venv\Scripts\python.exe -m pytest tests -q` (run 2026-11-30, Windows, CPU): **14 passed, 9 warnings in 19.54 s**. The warnings are torch `SourceChangeWarning`s from loading the pretrained weights.
+
+| Area | Tests |
+|---|---|
+| Model (`tests/test_model.py`) | `test_preprocess_shape`, `test_predict`, `test_gradcam` |
+| Login and auth | `test_parse_users`, `test_login`, `test_protected_requires_token`, `test_token_query_param_only_on_images` |
+| API and startup | `test_health_and_startup`, `test_module_level_app_imports` |
+| Review workflow | `test_approve_reject_write_audit` |
+| Insert-only audit log | `test_audit_log_triggers_block_update_delete`, `test_no_put_patch_delete_routes`, `test_no_update_or_delete_in_service` |
+| Upload -> inference -> result | `test_poller_end_to_end_real_model` (fake Orthanc, real DICOM, real CPU inference and Grad-CAM) |
+
+Model accuracy numbers (macro ROC AUC 0.766 on n = 100 images, with caveats) are in [MODEL_CARD.md](MODEL_CARD.md).
+
 ## Phase 1 quickstart (Windows PowerShell)
 
 No login or credentials needed for the default data source (`--source hf`). Alternates: `--source kaggle` (needs `pip install kaggle` + `KAGGLE_USERNAME`/`KAGGLE_KEY`) or `--source local`.

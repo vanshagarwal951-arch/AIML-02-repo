@@ -29,5 +29,5 @@ The model is **pretrained**: torchxrayvision's DenseNet121 (`densenet121-res224-
 
 - Evaluate on a dataset outside the pretraining mix from the start, with bootstrap confidence intervals.
 - Check disk space and Docker setup before the first heavy build instead of debugging it mid-way.
-- Write the insert-only test and DB triggers on day one (I did), and add a hash-chained audit log next.
+- Add a hash-chained audit log, so tampering with the database file itself would also be detectable.
 - Get feedback from an actual radiologist on the viewer workflow and heatmap usefulness.
