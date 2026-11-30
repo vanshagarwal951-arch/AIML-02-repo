@@ -4,6 +4,37 @@
 
 PNG → DICOM → Orthanc → DenseNet121 + Grad-CAM → FastAPI → React viewer → radiologist Approve/Reject → append-only audit log.
 
+See [MODEL_CARD.md](MODEL_CARD.md) for model details, evaluation numbers, and limitations.
+
+## Run the full demo (Docker)
+
+Requires Docker Desktop (Compose v2), ~10 GB free on the drive that holds Docker's disk image (CPU torch image is large), and the Phase 1 DICOMs in `data/dicom/`.
+
+```powershell
+Copy-Item .env.example .env        # set ORTHANC_PASSWORD, SECRET_KEY, DEMO_USERS
+docker compose up -d --build       # orthanc :8042, api :8000, frontend :8080
+.\.venv\Scripts\python.exe scripts/upload_to_orthanc.py   # uploads data/dicom/*.dcm
+docker compose logs -f api         # wait for "processed study ..." lines (weights download on first start)
+```
+
+| URL | What |
+|---|---|
+| http://localhost:8080 | React viewer (log in with a `DEMO_USERS` entry) |
+| http://localhost:8000/docs | FastAPI docs |
+| http://localhost:8042 | Orthanc UI (`ORTHANC_USER` / `ORTHANC_PASSWORD`) |
+
+The frontend image bakes in `VITE_API_URL=http://localhost:8000` at build time; `CORS_ORIGINS` in `.env` must include the viewer origin (`http://localhost:8080` for Docker, `http://localhost:5173` for `npm run dev`). Stop with `docker compose down` (add `-v` to also wipe Orthanc's volume; the SQLite DB and PNGs live in `./results`).
+
+### Frontend dev server (optional)
+
+```powershell
+cd frontend
+npm install
+npm run dev        # http://localhost:5173 ; set VITE_API_URL if the API is not on localhost:8000
+```
+
+Viewer: study list with top finding and review status; image with a Grad-CAM overlay toggle and opacity slider (plain `<img>` stacking); top-3 scores; Approve/Reject with optional comment; per-study audit history. The EDUCATION ONLY banner is always shown.
+
 ## Phase 1 quickstart (Windows PowerShell)
 
 No login or credentials needed for the default data source (`--source hf`). Alternates: `--source kaggle` (needs `pip install kaggle` + `KAGGLE_USERNAME`/`KAGGLE_KEY`) or `--source local`.
@@ -34,8 +65,6 @@ Data: public, de-identified NIH ChestX-ray14, via the Hugging Face mirror [`alkz
 Outputs: `results/metrics.json` (per-class ROC AUC with pos/neg counts, macro AUC, skipped classes, Grad-CAM model-randomization sanity check per Adebayo et al. 2018) and example overlays in `results/heatmaps/` (gitignored). With ~100 images the AUCs are very noisy and are **not** a clinical performance estimate; the pretrained weights were trained on data that includes NIH ChestX-ray14, so the sample may overlap the training set.
 
 ## Phase 3: Orthanc + poller + FastAPI/SQLite + insert-only audit log
-
-> **Status:** code and mocked/real-model tests pass locally; **end-to-end Docker verification is pending** (Docker Desktop not yet installed).
 
 `docker-compose.yml` runs `orthanc` (`orthancteam/orthanc`, REST/UI :8042, DICOM :4242, basic auth from `.env`, `StableAge` 5 s) and `api` (`service/Dockerfile`, CPU torch, :8000). The API's background poller reads Orthanc `GET /changes` for `StableStudy` events (plus a startup diff of `GET /studies`), runs DenseNet121 + Grad-CAM, writes PNGs to `results/images/` and `results/heatmaps/`, and stores predictions in SQLite (`results/db/app.db`, gitignored). Logs contain Orthanc IDs and counts only.
 
