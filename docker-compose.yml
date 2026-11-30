@@ -3,7 +3,7 @@
 # ORTHANC__<KEY> env-var convention (e.g. ORTHANC__STABLE_AGE -> "StableAge").
 services:
   orthanc:
-    image: orthancteam/orthanc:latest
+    image: orthancteam/orthanc:26.11.1
     restart: unless-stopped
     environment:
       ORTHANC__NAME: chestxray-demo
@@ -35,6 +35,17 @@ services:
     volumes:
       - ./models:/app/models
       - ./results:/app/results
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
 
 volumes:
   orthanc-db:
