@@ -20,12 +20,33 @@
 
 100 public, de-identified images from NIH ChestX-ray14 (Hugging Face mirror `alkzar90/NIH-Chest-X-ray-dataset`, seed 42), labels from `Data_Entry_2017_v2020.csv`. See `scripts/eval.py`.
 
-## Results (from a real run of `scripts/eval.py`)
+## Results (from `results/metrics.json`)
+
+Source: `results/metrics.json`, written by `scripts/eval.py` (run 2026-11-29T18:20Z, CPU, `n_images_evaluated` = 100). Values rounded to 3 decimals.
 
 | Metric | Value | Notes |
 |---|---|---|
-| Macro ROC AUC | 0.766 | over 13 findings that had both positives and negatives in the 100-image sample |
-| Grad-CAM randomization sanity check | mean Spearman 0.04 | trained vs. randomized-weight heatmaps over 12 images; 4 of 16 sampled images excluded because the heatmap was blank |
+| Macro ROC AUC | 0.766 | mean over 13 findings with both positives and negatives in the 100-image sample; Hernia skipped (0 positives); Lung Lesion, Fracture, Lung Opacity, Enlarged Cardiomediastinum have no NIH label |
+| Grad-CAM randomization sanity check | Spearman mean 0.040 (median 0.001, std 0.246) | pretrained vs. randomized-weight CAMs; 16 images sampled (seed 0), 4 excluded as constant/blank CAM, n = 12 |
+| Same check, Pearson | mean -0.020 (median -0.037) | n = 12 |
+
+Per-class ROC AUC (n = 100 images):
+
+| Finding | AUC | Positives | Negatives |
+|---|---|---|---|
+| Atelectasis | 0.775 | 13 | 87 |
+| Cardiomegaly | 0.964 | 2 | 98 |
+| Consolidation | 0.842 | 6 | 94 |
+| Edema | 0.770 | 2 | 98 |
+| Effusion | 0.790 | 10 | 90 |
+| Emphysema | 0.813 | 5 | 95 |
+| Fibrosis | 0.507 | 6 | 94 |
+| Infiltration | 0.652 | 18 | 82 |
+| Mass | 0.964 | 2 | 98 |
+| Nodule | 0.510 | 4 | 96 |
+| Pleural_Thickening | 0.848 | 6 | 94 |
+| Pneumonia | 0.837 | 2 | 98 |
+| Pneumothorax | 0.691 | 3 | 97 |
 
 ### Caveats on these numbers
 
@@ -40,6 +61,23 @@
 - Only the first instance of each study is analysed; lateral views and multi-image studies are not handled.
 - Grad-CAM maps are coarse (7×7 feature map upsampled) and can highlight devices, text markers, or anatomy unrelated to the finding.
 - Sample DICOMs carry synthetic patient tags (`ANON^<n>`); never load real PHI into this demo.
+
+## Dataset bias
+
+- Evaluation uses only NIH ChestX-ray14: one US hospital system, mostly frontal PA/AP films, images downsampled and stored as 8-bit PNG (then re-wrapped as synthetic DICOM), not native scanner output.
+- Labels are NLP-mined from radiology reports, not radiologist-annotated; "No Finding" and rare classes are especially noisy.
+- The 100-image random sample (seed 42) comes from the first NIH archive chunk (`images_001.zip`), so it is not stratified by patient, age, sex, view position, or disease prevalence; some patients may contribute several images.
+- No subgroup analysis (age, sex, scanner, AP vs. PA, portable vs. fixed) was done; performance in any subgroup is unknown.
+- Pretraining data overlaps NIH ChestX-ray14, so the reported numbers favour this dataset and say nothing about other sites.
+
+## Failure modes
+
+- **Distribution shift:** lateral views, paediatric films, non-chest images, rotated/inverted images, or native 12/16-bit DICOMs with different windowing will still produce confident-looking scores; there is no out-of-distribution check.
+- **Shortcut features:** scores and Grad-CAM can respond to tubes, lines, pacemakers, text/laterality markers, or portable-film appearance rather than pathology.
+- **Rare findings:** classes with 2-5 positives in the sample (Cardiomegaly, Edema, Emphysema, Mass, Nodule, Pneumonia, Pneumothorax) have unreliable AUCs; a high value there may be luck.
+- **Blank or misleading heatmaps:** 4 of 16 images in the sanity check gave a constant Grad-CAM map; the viewer may show an empty overlay, and a non-empty overlay is not proof of correct localisation.
+- **Score misreading:** the displayed scores are per-class model outputs (torchxrayvision op_norm), not disease probabilities; top-3 ranking hides other findings.
+- **Pipeline:** only the first instance of a study is analysed; a study that fails decoding is skipped (see API logs) and never appears in the viewer.
 
 ## Human oversight
 

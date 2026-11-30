@@ -127,6 +127,19 @@ def test_audit_log_triggers_block_update_delete(settings):
     assert len(db.audit_history(settings.db_path, "s")) == 1
 
 
+def test_no_put_patch_delete_routes(client, settings):
+    mutating = [(r.path, m) for r in client.app.routes for m in getattr(r, "methods", set())
+                if m in {"PUT", "PATCH", "DELETE"}]
+    assert mutating == []
+    sid = _fake_study(settings)
+    h = _hdr(_token(client))
+    assert client.post(f"/api/studies/{sid}/approve", headers=h).status_code == 200
+    for path in (f"/api/studies/{sid}", f"/api/studies/{sid}/approve", f"/api/studies/{sid}/reject"):
+        for method in ("PUT", "PATCH", "DELETE"):
+            assert client.request(method, path, headers=h).status_code == 405, (method, path)
+    assert len(db.audit_history(settings.db_path, sid)) == 1
+
+
 def test_no_update_or_delete_in_service():
     bad = re.compile(r"\bUPDATE\s+\"?\w+\"?\s+SET\b|\bDELETE\s+FROM\b|\bINSERT\s+OR\s+REPLACE\b|\bREPLACE\s+INTO\b",
                      re.IGNORECASE)

@@ -4,6 +4,18 @@
 
 PNG → DICOM → Orthanc → DenseNet121 + Grad-CAM → FastAPI → React viewer → radiologist Approve/Reject → append-only audit log.
 
+```mermaid
+flowchart LR
+    A[NIH PNG sample] -->|scripts/dicom_convert.py| B[DICOM]
+    B -->|scripts/upload_to_orthanc.py| C[(Orthanc :8042)]
+    C -->|REST /changes poll| D[Poller + inference<br/>DenseNet121 + Grad-CAM]
+    D --> E[(SQLite + PNGs<br/>results/)]
+    E --> F[FastAPI :8000]
+    F --> G[React viewer :8080]
+    G -->|Approve / Reject| F
+    F -->|INSERT only| H[(audit_log)]
+```
+
 See [MODEL_CARD.md](MODEL_CARD.md) for model details, evaluation numbers, and limitations.
 
 ## Run the full demo (Docker)
